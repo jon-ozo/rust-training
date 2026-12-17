@@ -77,6 +77,38 @@ This compiles and creates a binary file which is run using:
 
 ---
 
+## Operators
+
+1. comparison
+    * == equal to
+    * != not equal to
+    * <= less than or equal to
+    * >= greater than or equal to
+    * > greater than
+    * < less than
+
+2. Arithmetic
+    * + addition
+    * - subtraction
+    * * multiplication
+    * / division
+    * % modulus
+
+3. Shorthand
+    * += add and assign
+    * *= mulitply and assign
+    * -= minus and assign
+    * /= divide and assign
+    * %= return remainder and assign
+
+4. Grouping
+    * () holds a set of data together, and change precedence
+    * [] computed member
+
+5. Memory
+    * & reference - get memory address
+    * * pointer - go to a memory address 
+
 ## Expressions and statements
 
 An expression in programming is an instruction that produces a result while the opposite is true for a statement. In other programming languages, an expression is also a statement but a statement is not an expression and they both end with a semi-colon. In rust, there are some nuances; an expression in rust does not end with a semi-colon, however, when a semi-colon is added to an expression, it becomes a statement. Also, variable initialization is not considered an expression in rust like other programming lanaguages; so this type of code: let a = b = c = 10; will result in an error. Statements in rust on the other hand, remains the same as it is with other programming languages.    
@@ -279,4 +311,61 @@ Both the first and second statemenets are true but the first code block alone wi
 
 ## Features of rust
 
-* Ownership:  
+### Ownership: Freeing up memory without leaving a bug or causing an error is the problem ownership solves; it is how rust determines which data and variable remains in memory. In programming, values are either passed by value (copied) or passed by reference (pointer) to a variable. Variables hold data and the data can also be changed when the *mut* keyword is added as a qualifier. This phenomenon is very powerful yet, can cause alot of problems in memory if not managed properly. Rust handles this by ensuring strict ownership and tracking where ownership changes. There are 3 factors that determines whether or not a variable or data remains accessible in memory:
+* Out of scope: When a variable is out of scope, it will no longer be accessible. Rust will ensure that the memory space gets cleaned up.
+```rust
+    {
+        let x = 5;
+        let y = x;
+    } // at this point, rust calls the drop function for cleanup
+```
+
+* Share memory address: This means that 2 variables point to the same memory address. When this happens the second variable will be the only active variable that can be used to access the data.
+```rust
+    let x = String::from("Hello World!"); // Created in the heap. Owns the value at first
+    let y = x; // Holds the address of the first byte in the heap. Ownership moves to this variable
+```
+
+* Change of variable value: When the value of a variable changes from one value to another (this is at the heap level) the previous value's memory space is cleaned up.
+```rust
+let mut x = String::from("Thank you!");
+x = String::from("Gracias!");
+println!("{}", x); // output: Gracias!
+```
+
+Here's how the above code will be compiled and run: during compilation, rust's compiler will go through the code and figure out where the scope of a variable ends. Once found, it will add the **drop** just at the end of that variables scope so that it can be called at runtime for clean up.
+
+In summary, ownership is how the rust compiler knows which variable to invalidate to prevent **double free errors** and where to place the memory cleanup function - *drop* - during compilation so that it can called implicitly for clean up during runtime. A change in ownership occurs when a value in the heap gets re-assigned to another variable or in the case of a function, when it is passed as an argument. The previous variable (owner) will become invalid and the new variable will become the new owner of that value while a break in ownership is when a value in heap memory gets disconnected from a variable and that variable starts pointing to another value in the heap. The clean up function will be called to clean up the previous value. A very important rust rule to remember is, there can be only one owner of a value. This is how rust prevents double free errors and manages memory efficiently.
+
+---
+
+### References: This is how transferring of ownership is controlled in rust. Instead of moving ownership, a reference is used to access values owned by another variable.
+```rust
+    // without using a reference
+    fn main() {
+        let str = String::from("Hello!");
+        let (s, len) = calculate_str_len(str); // ownership of the String value has been moved to the function's stack making `str` invalid.
+        println!("The length of {} is: {}", s, len); // without using a reference the argument needs to be returned to maintain access to String value 
+    }
+    
+    fn calculate_str_len(s: String) -> (String, usize) {
+        let len = s.len();
+        (s, len) 
+    }
+```
+
+```rust
+    // with reference
+    fn main() {
+        let str = String::from("Hello!");
+        let len = calculate_str_len(s: &String); // ownership of the String value remains with `str`.
+        println!("The length of {} is: {}", str, len); // with referencing the argument need not be returned. The function will use the reference to read thevalue from its owner. 
+    }
+    
+    fn calculate_str_len(s: &String) -> usize {
+        let len = s.len();
+        len
+    }
+```
+
+Another name for referencing in rust is *borrowing*. When a variable references another, it is called seen as the variable borrowing from another variable and just like every other variable, a referecing variable is not mutable by default; meaning that a reference can not mutate the variable it is borrowing from until it is declared as a *mutable reference*.
